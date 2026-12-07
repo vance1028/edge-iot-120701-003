@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高原果园霜冻站点</title>
+<style>
+  :root { --line:#d7dde5; --ink:#1d2733; --muted:#667384; --frost:#1f6fb2; --warn:#b26a00; --ok:#1f7a4d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); background:#f4f6f8; }
+  header { background:#16324a; color:#fff; padding:12px 18px; display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; }
+  header span { color:#b9cbdb; font-size:12px; }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:14px; padding:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  .card h2 { font-size:14px; margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  textarea { min-height:70px; font-family:ui-monospace,monospace; font-size:12px; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
+  button { margin-top:10px; padding:7px 12px; border:0; border-radius:6px; background:var(--frost); color:#fff; cursor:pointer; font:inherit; }
+  button.secondary { background:#5a6b7b; }
+  button.warn { background:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; margin-right:4px; }
+  .tag.frost { background:#dceeff; color:var(--frost); }
+  .tag.safe { background:#dff3e8; color:var(--ok); }
+  .tag.uncertain, .tag.missing, .tag.no-data { background:#fdeed6; color:var(--warn); }
+  .tag.gray { background:#eceff3; color:var(--muted); }
+  pre { background:#0f1c28; color:#d7e4ef; padding:10px; border-radius:8px; font-size:11px; overflow:auto; max-height:420px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .pill { font-family:ui-monospace,monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>高原果园 · 本地霜冻站点</h1>
+  <span>弱网边缘模式｜精细值与省流箱号并存｜喷雾由独立台架见证</span>
+  <span class="pill" id="clock">场地秒 —</span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>1. 接入台架观测</h2>
+      <label>设备</label>
+      <select id="ev-device"><option>leaf</option><option>paired</option><option>ref</option><option>mist</option></select>
+      <div class="row">
+        <div><label>boot</label><input id="ev-boot" type="number" value="1"></div>
+        <div><label>sequence</label><input id="ev-seq" type="number" value="1"></div>
+        <div><label>clock</label><input id="ev-clock" type="number" value="0"></div>
+      </div>
+      <div class="row">
+        <div><label>reference</label><input id="ev-ref" type="number" value="0"></div>
+        <div><label>received</label><input id="ev-recv" type="number" value="0"></div>
+      </div>
+      <label>values（JSON 数组，按设备字段顺序）</label>
+      <textarea id="ev-values">[1,1,2,999,31]</textarea>
+      <label>relay 标记（可选）</label>
+      <input id="ev-relay" placeholder="如 backhaul">
+      <button onclick="ingest()">提交观测</button>
+    </div>
+
+    <div class="card">
+      <h2>2. 箱号温度区间核查</h2>
+      <div class="row">
+        <div><label>设备</label><input id="bx-device" value="leaf"></div>
+        <div><label>箱号</label><input id="bx-box" type="number" value="2"></div>
+      </div>
+      <button class="secondary" onclick="lookupBox()">查温区与参考覆盖</button>
+    </div>
+
+    <div class="card">
+      <h2>3. 唤醒窗口（二选一）</h2>
+      <div class="row">
+        <div><label>场地秒 at</label><input id="wk-at" type="number" value="40"></div>
+      </div>
+      <button onclick="wakePlan()">查看窗口预算</button>
+      <div class="row">
+        <div><label>拉取原码 blockId</label><input id="wk-block" placeholder="blk-..."></div>
+        <div><label>设备（换表用）</label><input id="wk-device" value="leaf"></div>
+      </div>
+      <div class="row">
+        <div><label>新码表号</label><input id="wk-table" type="number" value="2"></div>
+      </div>
+      <button class="warn" onclick="wakeChoose('pull')">拉取旧原码</button>
+      <button class="warn" onclick="wakeChoose('install')">给旧盒写新表</button>
+    </div>
+
+    <div class="card">
+      <h2>4. 干预单与预警轮</h2>
+      <label>干预单 id / 建议号 / 棚区 / at / through</label>
+      <div class="row">
+        <input id="od-id" value="north">
+        <input id="od-num" type="number" value="81">
+        <select id="od-zone"><option>N</option><option>S</option><option>E</option></select>
+      </div>
+      <div class="row">
+        <input id="od-at" type="number" value="12">
+        <input id="od-through" type="number" value="85">
+      </div>
+      <button onclick="createOrder()">开放干预单</button>
+      <div class="row">
+        <div><label>受理小棚 plotId</label><input id="od-plot" value="N-1"></div>
+        <div><label>受理 at</label><input id="od-accept-at" type="number" value="30"></div>
+      </div>
+      <button class="secondary" onclick="acceptOrder()">按小棚受理</button>
+      <label>评估预警轮：棚区 + 场地秒</label>
+      <div class="row">
+        <select id="rd-zone"><option>N</option><option>S</option><option>E</option></select>
+        <input id="rd-at" type="number" value="60">
+      </div>
+      <button onclick="evaluate()">提交一轮预警与处置判断</button>
+    </div>
+
+    <div class="card">
+      <h2>5. 喷雾台架见证 / 历史查询</h2>
+      <label>喷雾回执 values（棚号、建议号、开始秒、结束秒、回执号）</label>
+      <textarea id="sp-values">[1,81,25,28,41]</textarea>
+      <div class="row">
+        <input id="sp-clock" type="number" value="37">
+        <input id="sp-recv" type="number" value="29">
+      </div>
+      <button class="warn" onclick="spray()">确认实际喷雾</button>
+      <label>查询小棚历史</label>
+      <div class="row">
+        <input id="hist-plot" value="N-1">
+        <button class="secondary" onclick="history()">查该块地证据链</button>
+      </div>
+      <button class="secondary" onclick="admin()">管理员分段确证报告</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>操作结果</h2>
+      <div id="result" class="muted">等待操作。所有写操作进入只追加账本。</div>
+    </div>
+    <div class="card">
+      <h2>预警轮与证据分段</h2>
+      <div id="rounds"></div>
+    </div>
+    <div class="card">
+      <h2>原始返回</h2>
+      <pre id="raw">{}</pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+async function post(path, payload) {
+  const response = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) })
+  const data = await response.json()
+  $('raw').textContent = JSON.stringify(data, null, 2)
+  return data
+}
+function show(html) { $('result').innerHTML = html; renderRounds() }
+function tag(v) { return `<span class="tag ${v}">${v}</span>` }
+
+async function ingest() {
+  const event = {
+    device: $('ev-device').value,
+    boot: +$('ev-boot').value, sequence: +$('ev-seq').value, clock: +$('ev-clock').value,
+    reference: +$('ev-ref').value, received: +$('ev-recv').value,
+    values: JSON.parse($('ev-values').value),
+  }
+  if ($('ev-relay').value) event.relay = $('ev-relay').value
+  const r = await post('/api/ingest', { event })
+  show(`<b>接入：</b>${r.ok ? '成功' : '失败'} ${r.duplicate ? tag('gray') + ' 中继重复件已识别' : ''}<br>
+    定性：${r.record ? tag(r.record.verdict) : ''} 模式：${r.record?.decoded?.mode ?? '—'}`)
+}
+async function lookupBox() {
+  const r = await post('/api/box', { device: $('bx-device').value, box: +$('bx-box').value })
+  const i = r.interval || {}
+  show(`<b>箱号温区：</b>[${i.lo ?? '—'}, ${i.hi ?? '—'}) 码表 ${r.table}<br>
+    参考覆盖：${r.refCoverage ? (r.refCoverage.consistent ? '同棚且叶面温差相容' : '温差带不相容') : '无同棚参考'}
+    ${r.tablePending ? '<br>' + tag('uncertain') + ' 换表回包未到，设备仍按旧表观测' : ''}`)
+}
+async function wakePlan() {
+  const r = await post('/api/wake/plan', { at: +$('wk-at').value })
+  if (!r.ok) return show(`<b>${r.reason}</b>`)
+  show(`<b>窗口</b> ${r.window.join('~')} 秒｜容量 ${r.capacityBytes}B，已用 ${r.usedBytes}B，余 ${r.remainingBytes}B<br>
+    拉原码 ${r.choices.pull.feasible ? '可行' : '不可行'}（${r.choices.pull.costBytes}B）；
+    写新表 ${r.choices.install.feasible ? '可行' : '不可行'}（${r.choices.install.costBytes}B）<br>
+    <span class="muted">${r.note}</span>`)
+}
+async function wakeChoose(action) {
+  const payload = { action, at: +$('wk-at').value, device: $('wk-device').value, table: +$('wk-table').value, blockId: $('wk-block').value || undefined }
+  const r = await post('/api/wake/choose', payload)
+  if (r.ok && action === 'pull') $('wk-block').value = r.block.id
+  show(r.ok
+    ? `<b>${action === 'pull' ? '原码已拉取并替代箱号不确定' : '换表请求已写入，等待设备回包确认'}</b>`
+    : `<b>未执行：</b>${r.reason}（预算/状态不满足，旧箱判断仍保留）`)
+}
+async function createOrder() {
+  const r = await post('/api/orders', { id: $('od-id').value, at: +$('od-at').value,
+    zone: $('od-zone').value, number: +$('od-num').value, through: +$('od-through').value })
+  show(`<b>干预单 ${r.order.id}</b> 已开放，建议号 ${r.order.number}，有效期至 ${r.order.through}`)
+}
+async function acceptOrder() {
+  const r = await post('/api/orders/accept', { orderId: $('od-id').value, plotId: $('od-plot').value, at: +$('od-accept-at').value })
+  show(r.ok ? `<b>小棚 ${r.state.plotId}</b> 已受理，未喷地块判断保留` : `<b>受理失败：</b>${r.reason}`)
+}
+async function evaluate() {
+  const r = await post('/api/rounds', { zone: $('rd-zone').value, at: +$('rd-at').value })
+  show(`<b>本轮定性：</b>${tag(r.round.verdict)} <b>建议：</b>${r.round.advice.text}<br>
+    码表依据 ${r.round.tableBasis.join(', ')}；处置后证据不参与触发：${r.round.evidence.filter(e=>!e.includedInTrigger).length} 条`)
+}
+async function spray() {
+  const event = { device:'mist', boot:1, sequence: Date.now() % 1000, clock:+$('sp-clock').value,
+    reference:+$('sp-recv').value, received:+$('sp-recv').value, values: JSON.parse($('sp-values').value) }
+  const r = await post('/api/spray', { event })
+  show(r.ok ? `<b>喷雾见证已绑定</b> 回执号 ${r.record.receipt}，实喷时间独立留存` : JSON.stringify(r))
+}
+async function history() {
+  const r = await post('/api/plots/history', { plotId: $('hist-plot').value })
+  if (!r.ok) return show(r.reason)
+  const rounds = r.rounds.map(x => `<li>${x.label} ${tag(x.verdict)} 建议「${x.advice.text}」分段：${x.segments.map(s=>s.segment).join('、')}</li>`).join('')
+  show(`<b>${r.plot.label}</b>（${r.zone}）<br>实喷记录 ${r.sprays.length} 条；干预单 ${r.orders.length} 张<br><ul>${rounds}</ul>`)
+}
+async function admin() {
+  const r = await post('/api/admin', {})
+  show(`<b>管理员报告</b>：轮次 ${r.report.rounds.length}，唤醒动作 ${r.report.wakeLedger.length}，
+    需人工量测 ${r.report.manualMeasurement.length} 项，换表待确认 ${r.report.installs.filter(i=>i.status==='pending').length} 项`)
+}
+async function renderRounds() {
+  const r = await post('/api/admin', {})
+  $('clock').textContent = '场地秒 ' + r.report.now
+  $('rounds').innerHTML = r.report.rounds.map(rd => `
+    <table style="margin-bottom:10px">
+      <thead><tr><th>${rd.label} · ${rd.zone}</th><th>${tag(rd.verdict)}</th><th>${rd.advice.level}</th></tr></thead>
+      <tbody>${rd.segments.map(seg => `
+        <tr><td colspan="3"><b>${seg.segment}</b> ${seg.note ? '<span class="muted">'+seg.note+'</span>' : ''}</td></tr>
+        ${(seg.items||[]).map(it => `<tr><td>${it.device}@${it.siteTime}</td><td>${tag(it.verdict)}</td>
+          <td>表${it.table} 箱${it.box ?? '—'} 原值${it.raw ?? '—'} ${(it.flags||[]).map(f=>'<span class="tag gray">'+f+'</span>').join('')}</td></tr>`).join('')}
+        ${(seg.resolutions||[]).map(rs => `<tr><td>原码块 ${rs.block}</td><td>${tag(rs.resolution.verdict)}</td><td>${rs.resolution.frostCount}/${rs.resolution.sampleCount} 达霜点</td></tr>`).join('')}
+      `).join('')}</tbody></table>`).join('') || '<p class="muted">尚无预警轮</p>'
+}
+renderRounds()
+</script>
+</body>
+</html>

@@ -8,6 +8,9 @@
   "type": "module",
   "scripts": {
     "probe": "node bench/probe.mjs",
+    "site": "node src/server.mjs",
+    "demo:pull": "node demo/run.mjs pull",
+    "demo:install": "node demo/run.mjs install",
     "test": "node --test"
   }
 }

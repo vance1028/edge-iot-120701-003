@@ -1,0 +1,123 @@
+{
+  "scenario": "bud-frost",
+  "zoneCodes": { "1": "N", "2": "S", "3": "E" },
+  "site": {
+    "zones": {
+      "N": ["leaf", "ref"],
+      "S": ["paired", "ref"],
+      "E": ["bud", "refE"]
+    },
+    "tables": {
+      "1": [-20, -5, 10, 25],
+      "2": [-20, -3, 0, 3, 25]
+    },
+    "offsetDeciC": {
+      "N": [-3, 1],
+      "S": [-1, 2],
+      "E": [-2, 1]
+    },
+    "wake": {
+      "range": [35, 53],
+      "windows": [[35, 53], [90, 108]],
+      "capacityBytes": 108,
+      "pullBytes": 92,
+      "installBytes": 70,
+      "rawExpires": 60
+    },
+    "thresholdDeciC": 0,
+    "deviceRoles": {
+      "leaf": "leafProbe",
+      "paired": "pairedProbe",
+      "bud": "pairedProbe",
+      "ref": "reference",
+      "refE": "reference",
+      "mist": "mistRig",
+      "mistE": "mistRig"
+    }
+  },
+  "devices": [
+    {
+      "name": "leaf", "wire": "tcp", "writable": true, "width": 5,
+      "fields": "棚号、码表号、温箱号、原值十分度（缺失填 999）、读回流水",
+      "idle": [1, 1, 2, 999, 31], "offset": 65524, "maxErrorSeconds": 1
+    },
+    {
+      "name": "paired", "wire": "http", "writable": true, "width": 5,
+      "fields": "棚号、码表号、温箱号、原值十分度、现场时点",
+      "idle": [2, 1, 3, 4, 14], "offset": 65531, "maxErrorSeconds": 2
+    },
+    {
+      "name": "bud", "wire": "http", "writable": true, "width": 5,
+      "fields": "棚号、码表号、温箱号、原值十分度、现场时点",
+      "idle": [3, 2, 2, -2, 5], "offset": 70, "maxErrorSeconds": 2
+    },
+    {
+      "name": "ref", "wire": "tcp", "writable": false, "width": 4,
+      "fields": "棚号、温度下上界十分度、校验期号",
+      "idle": [1, -6, 2, 1], "offset": 2, "maxErrorSeconds": 3
+    },
+    {
+      "name": "refE", "wire": "tcp", "writable": false, "width": 4,
+      "fields": "棚号、温度下上界十分度、校验期号",
+      "idle": [3, -4, 1, 1], "offset": 10, "maxErrorSeconds": 3
+    },
+    {
+      "name": "mist", "wire": "http", "writable": true, "width": 5,
+      "fields": "棚号、建议号、实际喷雾开始和结束秒、回执号",
+      "idle": [1, 81, 25, 28, 41], "offset": 9, "maxErrorSeconds": 1
+    },
+    {
+      "name": "mistE", "wire": "http", "writable": true, "width": 5,
+      "fields": "棚号、建议号、实际喷雾开始和结束秒、回执号",
+      "idle": [3, 84, 96, 100, 57], "offset": 12, "maxErrorSeconds": 1
+    }
+  ],
+  "events": [
+    { "reference": 5, "received": 6, "device": "ref", "boot": 1, "sequence": 1, "clock": 7, "values": [1, -6, 2, 1] },
+    { "reference": 8, "received": 9, "device": "leaf", "boot": 1, "sequence": 1, "clock": 65532, "values": [1, 1, 2, 999, 31] },
+    { "reference": 14, "received": 15, "device": "paired", "boot": 1, "sequence": 1, "clock": 9, "values": [2, 1, 3, 4, 14] },
+    { "reference": 21, "received": 23, "device": "ref", "boot": 1, "sequence": 2, "clock": 23, "values": [1, -3, 0, 1] },
+    { "reference": 28, "received": 29, "device": "mist", "boot": 1, "sequence": 1, "clock": 37, "values": [1, 81, 25, 28, 41] },
+    { "reference": 37, "received": 39, "device": "leaf", "boot": 1, "sequence": 2, "clock": 25, "values": [1, 1, 2, 999, 32] },
+    { "reference": 42, "received": 42, "device": "ref", "boot": 1, "sequence": 3, "clock": 44, "values": [2, -2, 1, 1] },
+    { "reference": 49, "received": 51, "device": "paired", "boot": 1, "sequence": 2, "clock": 44, "values": [2, 2, 2, -3, 49] },
+    { "reference": 59, "received": 59, "device": "leaf", "boot": 1, "sequence": 3, "clock": 47, "values": [1, 1, 2, -1, 33] },
+    { "reference": 67, "received": 68, "device": "leaf", "boot": 1, "sequence": 4, "clock": 55, "values": [1, 2, 2, -2, 34] },
+    { "reference": 14, "received": 74, "device": "paired", "boot": 1, "sequence": 1, "clock": 9, "values": [2, 1, 3, 4, 14], "relay": "backhaul" },
+    { "reference": 62, "received": 70, "device": "leaf", "boot": 1, "sequence": 5, "clock": 60, "values": [1, 2, 2, 3, 35] },
+    { "reference": 78, "received": 80, "device": "ref", "boot": 1, "sequence": 4, "clock": 80, "values": [1, -1, 2, 2] },
+    { "reference": 92, "received": 93, "device": "refE", "boot": 1, "sequence": 1, "clock": 102, "values": [3, -4, 1, 1] },
+    { "reference": 94, "received": 95, "device": "bud", "boot": 1, "sequence": 1, "clock": 164, "values": [3, 2, 2, -2, 94] },
+    { "reference": 97, "received": 98, "device": "bud", "boot": 1, "sequence": 2, "clock": 167, "values": [3, 2, 1, -4, 97] },
+    { "reference": 100, "received": 101, "device": "refE", "boot": 1, "sequence": 2, "clock": 110, "values": [3, -3, 0, 1] },
+    { "reference": 103, "received": 104, "device": "bud", "boot": 1, "sequence": 3, "clock": 173, "values": [3, 2, 2, -1, 103] },
+    { "reference": 105, "received": 107, "device": "mistE", "boot": 1, "sequence": 1, "clock": 117, "values": [3, 84, 96, 100, 57] }
+  ],
+  "flow": {
+    "north": [
+      { "reference": 5, "received": 6, "device": "ref", "boot": 2, "sequence": 1, "clock": 7, "values": [1, -6, -1, 1] },
+      { "reference": 8, "received": 9, "device": "leaf", "boot": 2, "sequence": 1, "clock": 65532, "values": [1, 1, 2, 999, 41] },
+      { "reference": 20, "received": 22, "device": "leaf", "boot": 2, "sequence": 2, "clock": 8, "values": [1, 1, 2, 999, 42] },
+      { "reference": 21, "received": 23, "device": "ref", "boot": 2, "sequence": 2, "clock": 23, "values": [1, -4, 0, 1] },
+      { "reference": 46, "received": 47, "device": "mist", "boot": 2, "sequence": 1, "clock": 55, "values": [1, 81, 46, 50, 41] },
+      { "reference": 59, "received": 59, "device": "leaf", "boot": 2, "sequence": 3, "clock": 47, "values": [1, 1, 3, 2, 43] },
+      { "reference": 63, "received": 64, "device": "leaf", "boot": 2, "sequence": 4, "clock": 51, "values": [1, 2, 3, 1, 44] }
+    ],
+    "northBlocks": [
+      { "device": "leaf", "block": 42, "clock": 8, "values": [-3, -3, -4, -4, 0, 1, 1, 2, 0, -3, -3, -4], "table": 1 }
+    ]
+  },
+  "orders": [
+    { "id": "north", "at": 12, "zone": "N", "number": 81, "through": 85 },
+    { "id": "wake-choice", "at": 32, "device": "leaf", "table": 2 },
+    { "id": "next-yard", "at": 38, "zone": "N", "number": 82 },
+    { "id": "south", "at": 39, "zone": "S", "number": 83 },
+    { "id": "east-frost", "at": 91, "zone": "E", "number": 84, "through": 130 }
+  ],
+  "blocks": [
+    { "device": "leaf", "block": 31, "clock": 65532, "values": [4, 3, 2, 0, 2, 5, 5, 7, 7, 4, 3, 2], "table": 1 },
+    { "device": "leaf", "block": 32, "clock": 25, "values": [-3, -3, -4, -4, 0, 1, 1, 2, 0, -3, -3, -4], "table": 1 },
+    { "device": "leaf", "block": 33, "clock": 47, "values": [-4, -4, -3, -1, 1, 2, 1, 0, -2, -4, -4, -3], "table": 1 },
+    { "device": "leaf", "block": 34, "clock": 55, "values": [-5, -3, 0, 0, 2, 2, -1, -2, -3, -5, -3, 0], "table": 2 }
+  ]
+}
